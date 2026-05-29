@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Validador de Gramáticas Libres de Contexto (CFG)</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 30px; background-color: #f4f6f9; color: #333; }
+        .container { max-width: 900px; margin: auto; background: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h1, h2 { color: #2c3e50; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px; }
+        .form-group { margin-bottom: 15px; }
+        input[type="text"] { width: 70%; padding: 10px; font-size: 16px; border: 1px solid #ccc; border-radius: 5px; }
+        button { padding: 10px 20px; font-size: 16px; background-color: #3498db; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        button:hover { background-color: #2980b9; }
+        .badge { background: #e67e22; color: white; padding: 3px 8px; border-radius: 3px; font-size: 12px; cursor: pointer; margin-right: 5px; display: inline-block; margin-bottom: 5px; }
+        .error { color: #c0392b; background: #fde8e7; padding: 10px; border-left: 5px solid #c0392b; margin: 15px 0; }
+        .grid { display: flex; flex-wrap: wrap; gap: 20px; margin-top: 20px; }
+        .col { flex: 1; min-width: 300px; }
+        .derivacion-box { background: #2c3e50; color: #1abc9c; padding: 15px; border-radius: 5px; font-family: 'Courier New', Courier, monospace; overflow-x: auto; }
+        .derivacion-step { margin-bottom: 5px; }
+        .derivacion-step::before { content: "⇒ "; color: #e74c3c; }
+        .tree-box { text-align: center; background: #fafafa; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .tree-box img { max-width: 100%; height: auto; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Construcción y Validación de CFG</h1>
+    <form method="POST">
+        <div class="form-group">
+            <label for="expresion"><strong>Ingresa una Expresión Booleana:</strong></label><br><br>
+            <input type="text" id="expresion" name="expresion" value="{{ expresion }}" placeholder="Ej. A & ~B | C" required>
+            <button type="submit">Validar y Derivar</button>
+        </div>
+    </form>
+
+    {% if error %}
+        <div class="error">
+            <strong>Error de Sintaxis / Validación:</strong> {{ error }}
+        </div>
+    {% endif %}
+
+    {% if resultado %}
+        <div class="grid">
+            <div class="col">
+                <h2>Derivación por la Izquierda</h2>
+                <div class="derivacion-box">
+                    {% for paso in resultado.derivacion %}
+                        <div class="derivacion-step">{{ paso }}</div>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <div class="col">
+                <h2>Árbol de Derivación</h2>
+                <div class="tree-box">
+                    <img src="data:image/png;base64,{{ resultado.imagen }}" alt="Árbol de derivación">
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+</body>
+</html>
