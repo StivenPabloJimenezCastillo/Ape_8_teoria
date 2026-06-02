@@ -1,46 +1,53 @@
-from flask import Flask, render_template, request, jsonify
-from grammar_enginer import tokenize, CFGParser, get_leftmost_derivation, generate_tree_image
+from flask import Flask, render_template, request
+import grammar_enginer as ge  # Tu archivo de lógica
 
 app = Flask(__name__)
 
-# Casos de prueba adicionales sugeridos por fuera de los del documento
-PRUEBAS_SUGERIDAS = [
-    "X & Y & Z",
-    "~(P | Q)",
-    "Alfa & ~Beta | Gamma",
-    "(A | B) & ~(C | D)"
+# Definición de la gramática para mostrarla estáticamente en la vista
+GRAMMAR_RULES = [
+    "Exp -> Exp | Term  O  Term",
+    "Term -> Term & Factor  O  Factor",
+    "Factor -> ~ Factor  O  ( Exp )  O  id"
 ]
 
+# AQUÍ ESTÁ LA CORRECCIÓN: Cambiado 'codecs' por 'methods'
 @app.route('/', methods=['GET', 'POST'])
 def index():
-    resultado = None
-    error = None
-    expresion_evaluada = ""
-    
     if request.method == 'POST':
-        expresion_evaluada = request.form.get('expresion', '')
+        expression = request.form.get('expression', '')
+        if not expression.strip():
+            return render_template('index.html', error="Por favor, ingresa una expresión.", grammar=GRAMMAR_RULES)
+        
         try:
-            tokens = tokenize(expresion_evaluada)
-            parser = CFGParser(tokens)
+            # 1. Ejecutar el Analizador Léxico (Tokenizer)
+            tokens_list = ge.tokenize(expression)
+            
+            # Filtramos el token EOF para la tabla visual
+            visual_tokens = [t for t in tokens_list if t[0] != 'EOF']
+            
+            # 2. Ejecutar el Analizador Sintáctico (Parser)
+            parser = ge.CFGParser(tokens_list)
             ast_root = parser.parse()
             
-            # Generar datos requeridos por la práctica
-            derivacion = get_leftmost_derivation(ast_root)
-            imagen_arbol = generate_tree_image(ast_root)
+            # 3. Obtener la derivación por la izquierda
+            derivation_steps = ge.get_leftmost_derivation(ast_root)
             
-            resultado = {
-                "derivacion": derivacion,
-                "imagen": imagen_arbol
-            }
+            # 4. Generar la imagen del árbol en Base64
+            graph_img = ge.generate_tree_image(ast_root)
+            
+            return render_template(
+                'index.html',
+                expression=expression,
+                tokens=visual_tokens,
+                derivation=derivation_steps,
+                graph_image=graph_img,
+                grammar=GRAMMAR_RULES
+            )
+            
         except Exception as e:
-            error = str(e)
-
-    return render_template('index.html', 
-                           pruebas=PRUEBAS_SUGERIDAS, 
-                           resultado=resultado, 
-                           error=error, 
-                           expresion=expresion_evaluada)
+            return render_template('index.html', error=str(e), expression=expression, grammar=GRAMMAR_RULES)
+            
+    return render_template('index.html', grammar=GRAMMAR_RULES)
 
 if __name__ == '__main__':
-    # Ejecutar servidor local en puerto 5000
-    app.run(debug=True)
+    app.run(debug=True, port=5000)

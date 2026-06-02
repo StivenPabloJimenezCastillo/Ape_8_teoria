@@ -2,64 +2,106 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Validador de Gramáticas Libres de Contexto (CFG)</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Construcción y Validación de CFG</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 30px; background-color: #f4f6f9; color: #333; }
-        .container { max-width: 900px; margin: auto; background: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
-        h1, h2 { color: #2c3e50; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px; }
-        .form-group { margin-bottom: 15px; }
-        input[type="text"] { width: 70%; padding: 10px; font-size: 16px; border: 1px solid #ccc; border-radius: 5px; }
-        button { padding: 10px 20px; font-size: 16px; background-color: #3498db; color: white; border: none; border-radius: 5px; cursor: pointer; }
-        button:hover { background-color: #2980b9; }
-        .badge { background: #e67e22; color: white; padding: 3px 8px; border-radius: 3px; font-size: 12px; cursor: pointer; margin-right: 5px; display: inline-block; margin-bottom: 5px; }
-        .error { color: #c0392b; background: #fde8e7; padding: 10px; border-left: 5px solid #c0392b; margin: 15px 0; }
-        .grid { display: flex; flex-wrap: wrap; gap: 20px; margin-top: 20px; }
-        .col { flex: 1; min-width: 300px; }
-        .derivacion-box { background: #2c3e50; color: #1abc9c; padding: 15px; border-radius: 5px; font-family: 'Courier New', Courier, monospace; overflow-x: auto; }
-        .derivacion-step { margin-bottom: 5px; }
-        .derivacion-step::before { content: "⇒ "; color: #e74c3c; }
-        .tree-box { text-align: center; background: #fafafa; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
-        .tree-box img { max-width: 100%; height: auto; }
+        body { background-color: #f8f9fa; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .card { border: none; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .code-box { background-color: #2c3e50; color: #ecf0f1; font-family: monospace; padding: 15px; border-radius: 6px; overflow-x: auto; }
+        .token-badge { font-weight: bold; }
     </style>
 </head>
 <body>
 
-<div class="container">
-    <h1>Construcción y Validación de CFG</h1>
-    <form method="POST">
-        <div class="form-group">
-            <label for="expresion"><strong>Ingresa una Expresión Booleana:</strong></label><br><br>
-            <input type="text" id="expresion" name="expresion" value="{{ expresion }}" placeholder="Ej. A & ~B | C" required>
-            <button type="submit">Validar y Derivar</button>
-        </div>
-    </form>
+<div class="container my-5">
+    <h1 class="text-center mb-4 fw-bold text-dark">Construcción y Validación de CFG</h1>
+    
+    <div class="card p-4">
+        <form method="POST" action="/">
+            <label for="expression" class="form-label fw-bold">Ingresa una Expresión Booleana:</label>
+            <div class="input-group">
+                <input type="text" class="form-control form-control-lg" id="expression" name="expression" 
+                       placeholder="Ej. ID & ID | ( ID | ID )" value="{{ expression if expression else '' }}">
+                <button class="btn btn-primary btn-lg" type="submit">Validar y Derivar</button>
+            </div>
+        </form>
+    </div>
 
     {% if error %}
-        <div class="error">
-            <strong>Error de Sintaxis / Validación:</strong> {{ error }}
-        </div>
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <strong>Error Sintáctico:</strong> {{ error }}
+    </div>
     {% endif %}
 
-    {% if resultado %}
-        <div class="grid">
-            <div class="col">
-                <h2>Derivación por la Izquierda</h2>
-                <div class="derivacion-box">
-                    {% for paso in resultado.derivacion %}
-                        <div class="derivacion-step">{{ paso }}</div>
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card p-3">
+                <h5 class="fw-bold text-primary">Reglas de la Gramática (CFG)</h5>
+                <hr class="mt-1">
+                <ul class="list-group list-group-flush font-monospace" style="font-size: 0.9rem;">
+                    {% for rule in grammar %}
+                        <li class="list-group-item bg-light border-0 mb-1 rounded">{{ rule }}</li>
                     {% endfor %}
+                </ul>
+            </div>
+
+            {% if tokens %}
+            <div class="card p-3">
+                <h5 class="fw-bold text-success">Analizador Léxico (Tokens)</h5>
+                <hr class="mt-1">
+                <div class="table-responsive">
+                    <table class="table table-sm table-striped align-middle text-center mb-0">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Componente</th>
+                                <th>Lexema</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for token in tokens %}
+                            <tr>
+                                <td><span class="badge bg-secondary token-badge">{{ token[0] }}</span></td>
+                                <td class="font-monospace fw-bold text-secondary">" {{ token[1] }} "</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
                 </div>
             </div>
-            
-            <div class="col">
-                <h2>Árbol de Derivación</h2>
-                <div class="tree-box">
-                    <img src="data:image/png;base64,{{ resultado.imagen }}" alt="Árbol de derivación">
-                </div>
-            </div>
+            {% endif %}
         </div>
-    {% endif %}
+
+        <div class="col-md-8">
+            {% if derivation and graph_image %}
+            <div class="row">
+                <div class="col-12 mb-4">
+                    <div class="card p-3 h-100">
+                        <h5 class="fw-bold text-info text-dark">Derivación por la Izquierda</h5>
+                        <hr class="mt-1">
+                        <div class="code-box">
+                            {% for step in derivation %}
+                                <div class="mb-1"><span class="text-warning">⇒</span> {{ step }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <div class="card p-3 text-center">
+                        <h5 class="fw-bold text-start text-dark">Árbol de Derivación Sintáctica</h5>
+                        <hr class="mt-1">
+                        <div class="p-2 border rounded bg-white">
+                            <img src="data:image/png;base64,{{ graph_image }}" alt="Árbol Sintáctico" class="img-fluid rounded">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

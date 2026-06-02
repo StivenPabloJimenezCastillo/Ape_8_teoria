@@ -6,9 +6,9 @@ import networkx as nx
 import io
 import base64
 
-# =====================================================================
+
 # 1. ANALIZADOR LÉXICO (TOKENIZER)
-# =====================================================================
+
 TOKEN_SPEC = [
     ('ID',       r'[a-zA-Z_][a-zA-Z0-9_]*'), # Variables (A, B, id, etc.)
     ('OR',       r'\|'),                     # Operador OR (Menor precedencia)
@@ -30,17 +30,16 @@ def tokenize(code):
     tokens.append(('EOF', '$'))
     return tokens
 
-# =====================================================================
 # 2. ESTRUCTURA DEL NODO DEL ÁRBOL
-# =====================================================================
+
 class Node:
     def __init__(self, name, children=None):
         self.name = name  
         self.children = children if children is not None else []
 
-# =====================================================================
-# 3. ANALIZADOR SINTÁCTICO METODOLÓGICO (ESTRICTO REGLAS GUÍA)
-# =====================================================================
+
+# 3. ANALIZADOR SINTÁCTICO METODOLÓGICO 
+
 class CFGParser:
     def __init__(self, tokens):
         self.tokens = tokens
@@ -62,75 +61,55 @@ class CFGParser:
             raise SyntaxError("Error: Tokens adicionales al final de la expresión.")
         return ast
 
-    # =====================================================================
+   
     # >>> REGLA 1 (NIVEL 1 - OR): 
-    # =====================================================================
+  
+    # >>> REGLA 1 (NIVEL 1 - OR)
+# Exp -> Exp | Term | Term
+
     def parse_exp(self):
-        # Escanea si existe un operador OR fuera de paréntesis en el contexto actual
-        scan_pos = self.pos
-        paren_level = 0
-        has_or = False
-        
-        while scan_pos < len(self.tokens):
-            t_kind, _ = self.tokens[scan_pos]
-            if t_kind == 'LPAREN': paren_level += 1
-            elif t_kind == 'RPAREN': paren_level -= 1
-            elif t_kind == 'OR' and paren_level == 0:
-                has_or = True
-                break
-            elif t_kind == 'EOF': break
-            scan_pos += 1
+        node = Node('Exp', [self.parse_term()])
 
-        if has_or:
-            # ---> SELECCIÓN DE RUTA: Exp -> Exp | Term (3 hijos) 
-            left_term = self.parse_term()
-            if self.current_token()[0] == 'OR':
-                or_node = self.consume('OR')
-                left_exp_wrapped = Node('Exp', [left_term])
-                right_term = self.parse_term()
-                return Node('Exp', [left_exp_wrapped, or_node, right_term])
-            return Node('Exp', [left_term])
-        else:
-            # ---> SELECCIÓN DE RUTA: Exp -> Term (1 hijo) 
-            return Node('Exp', [self.parse_term()])
+        while self.current_token()[0] == 'OR':
+            or_node = self.consume('OR')
+            right_term = self.parse_term()
 
-    # =====================================================================
+            node = Node(
+                'Exp',
+                [
+                    node,
+                    or_node,
+                    right_term
+                ]
+            )
+
+        return node
+   
     # >>> REGLA 2 (NIVEL 2 - AND): Term -> Term & Factor  O  Factor
-    # =====================================================================
+   
+    # >>> REGLA 2 (NIVEL 2 - AND)
+# Term -> Term & Factor | Factor
+
     def parse_term(self):
-        # Escanea si existe un operador AND fuera de paréntesis en este nivel
-        scan_pos = self.pos
-        paren_level = 0
-        has_and = False
-        
-        while scan_pos < len(self.tokens):
-            t_kind, _ = self.tokens[scan_pos]
-            if t_kind == 'LPAREN': paren_level += 1
-            elif t_kind == 'RPAREN': paren_level -= 1
-            elif t_kind == 'AND' and paren_level == 0:
-                has_and = True
-                break
-            elif t_kind == 'OR' and paren_level == 0:
-                break 
-            elif t_kind == 'EOF': break
-            scan_pos += 1
+        node = Node('Term', [self.parse_factor()])
 
-        if has_and:
-            # ---> SELECCIÓN DE RUTA: Term -> Term & Factor (3 hijos) 
-            left_factor = self.parse_factor()
-            if self.current_token()[0] == 'AND':
-                and_node = self.consume('AND')
-                left_term_wrapped = Node('Term', [left_factor])
-                right_factor = self.parse_factor()
-                return Node('Term', [left_term_wrapped, and_node, right_factor])
-            return Node('Term', [left_factor])
-        else:
-            # ---> SELECCIÓN DE RUTA: Term -> Factor (1 hijo) 
-            return Node('Term', [self.parse_factor()])
+        while self.current_token()[0] == 'AND':
+            and_node = self.consume('AND')
+            right_factor = self.parse_factor()
 
-    # =====================================================================
+            node = Node(
+                'Term',
+                [
+                    node,
+                    and_node,
+                    right_factor
+                ]
+            )
+
+        return node
+
     # >>> REGLA 3 (NIVEL 3 - NOT/BASE): Factor -> ~ Factor | ( Exp ) | id
-    # =====================================================================
+
     def parse_factor(self):
         kind, val = self.current_token()
         
@@ -154,9 +133,9 @@ class CFGParser:
             
         else:
             raise SyntaxError(f"Error sintáctico en Factor cerca de: '{val}'")
-# =====================================================================
+
 # 4. GENERACIÓN DE DERIVACIÓN POR LA IZQUIERDA
-# =====================================================================
+
 def get_leftmost_derivation(root):
     steps = []
     
@@ -183,9 +162,9 @@ def get_leftmost_derivation(root):
                 
     return steps
 
-# =====================================================================
+
 # 5. ALGORITMO DE POSICIONAMIENTO GEOMÉTRICO (EVITA EL AMONTONAMIENTO)
-# =====================================================================
+
 def build_networkx_graph(node, G, node_id=0):
     current_id = node_id
     G.add_node(current_id, label=node.name)
